@@ -18,7 +18,7 @@ describe("optional multi-source threat intelligence", () => {
     expect(fetcher).not.toHaveBeenCalled();
   });
 
-  it("normalizes successful provider results and distinguishes authoritative matches from VT consensus", async () => {
+  it("normalizes successful provider results", async () => {
     const fetcher = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
       if (url.includes("webrisk.googleapis.com")) {
