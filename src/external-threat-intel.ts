@@ -24,7 +24,6 @@ export interface ExternalThreatIntelEnv {
   GOOGLE_WEB_RISK_API_KEY?: string;
   URLHAUS_AUTH_KEY?: string;
   PHISHTANK_API_KEY?: string;
-  VIRUSTOTAL_PREMIUM_API_KEY?: string;
 }
 
 type FetchLike = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
@@ -129,7 +128,6 @@ export async function lookupExternalThreatIntelligence(
     { source: "google_web_risk", key: env.GOOGLE_WEB_RISK_API_KEY, run: key => googleWebRisk(providerUrl, key, fetcher) },
     { source: "urlhaus", key: env.URLHAUS_AUTH_KEY, run: key => urlhaus(providerUrl, key, fetcher) },
     { source: "phishtank", key: env.PHISHTANK_API_KEY, run: key => phishTank(providerUrl, key, fetcher) },
-    { source: "virustotal", key: env.VIRUSTOTAL_PREMIUM_API_KEY, run: key => virusTotal(providerUrl, key, fetcher) }
   ];
   const providers = await Promise.all(configured.map(async item => {
     if (!item.key) return unavailable(item.source, "not_configured", "API credential is not configured.");
