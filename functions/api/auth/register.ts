@@ -1,7 +1,8 @@
 import { neon } from "@neondatabase/serverless";
+import { validateEmailAddress } from "../../../src/email-validation";
 import { authRateAllowed, createSession, hashPassword, isSameOriginMutation, json, newSalt, passwordPolicyError, sessionCookie } from "../../../src/auth";
 
-interface Env { DATABASE_URL?: string }
+interface Env { DATABASE_URL?: string; ABSTRACT_EMAIL_VALIDATION_API_KEY?: string }
 export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   if (!isSameOriginMutation(request)) return json({ error: "Request origin was not accepted." }, 403);
   if (!env.DATABASE_URL) return json({ error: "Account service is unavailable." }, 503);
@@ -13,6 +14,10 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return json({ error: "Enter a valid email address." }, 400);
   const passwordError = passwordPolicyError(password, email);
   if (passwordError) return json({ error: passwordError }, 400);
+  const emailCheck = await validateEmailAddress(email, env.ABSTRACT_EMAIL_VALIDATION_API_KEY);
+  if (emailCheck.status === "invalid") return json({ error: emailCheck.reason, suggestion: emailCheck.status === "invalid" ? undefined : null }, 422);
+  // Provider outages must not lock out legitimate signups; record a sanitized warning and continue.
+  if (emailCheck.status === "unavailable") console.warn("EMAIL_VALIDATION_UNAVAILABLE");
   const sql = neon(env.DATABASE_URL);
   let stage = "rate_limit";
   try {
