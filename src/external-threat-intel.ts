@@ -1,6 +1,6 @@
 import type { Finding } from "./analyzer";
 
-export type ExternalThreatSource = "google_web_risk" | "urlhaus" | "phishtank" | "virustotal";
+export type ExternalThreatSource = "google_web_risk" | "urlhaus" | "phishtank";
 export type ProviderState = "ok" | "not_configured" | "unavailable" | "error";
 
 export interface ExternalProviderResult {
@@ -30,7 +30,7 @@ export interface ExternalThreatIntelEnv {
 type FetchLike = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
 
 const SOURCES: ExternalThreatSource[] = [
-  "google_web_risk", "urlhaus", "phishtank", "virustotal"
+  "google_web_risk", "urlhaus", "phishtank"
 ];
 
 function unavailable(source: ExternalThreatSource, status: ProviderState, summary: string, errorCode: string | null = null): ExternalProviderResult {
@@ -109,37 +109,6 @@ async function phishTank(url: string, key: string, fetcher: FetchLike): Promise<
   return {
     source: "phishtank", status: "ok", checkedAt: new Date().toISOString(), matched: verified, confirmed: verified, matchCount: verified ? 1 : 0,
     summary: verified ? "PhishTank reports this URL as a verified, online phishing URL." : "No verified, online PhishTank match was returned.",
-    errorCode: null
-  };
-}
-
-function base64Url(value: string): string {
-  const bytes = new TextEncoder().encode(value);
-  let binary = "";
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
-}
-
-async function virusTotal(url: string, key: string, fetcher: FetchLike): Promise<ExternalProviderResult> {
-  const response = await request(fetcher, "https://www.virustotal.com/api/v3/urls/" + base64Url(url), {
-    method: "GET", headers: { "x-apikey": key, accept: "application/json" }
-  });
-  if (!response.ok) throw new Error("HTTP_" + response.status);
-  const payload = await boundedJson(response);
-  const stats = payload?.data?.attributes?.last_analysis_stats;
-  if (!stats || typeof stats !== "object") throw new Error("MISSING_ANALYSIS_STATS");
-  const malicious = Number(stats.malicious ?? 0);
-  const suspicious = Number(stats.suspicious ?? 0);
-  const matches = Number.isFinite(malicious) ? malicious : 0;
-  const suspiciousCount = Number.isFinite(suspicious) ? suspicious : 0;
-  const total = Math.max(0, matches + suspiciousCount);
-  return {
-    source: "virustotal", status: "ok", checkedAt: new Date().toISOString(), matched: total > 0,
-    // VirusTotal aggregates vendor opinions; it is not treated as a single authoritative confirmation.
-    confirmed: false, matchCount: total,
-    summary: total > 0
-      ? "VirusTotal reports " + matches + " malicious and " + suspiciousCount + " suspicious engine verdicts."
-      : "VirusTotal returned no malicious or suspicious engine verdicts.",
     errorCode: null
   };
 }
