@@ -15,7 +15,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   const passwordError = passwordPolicyError(password, email);
   if (passwordError) return json({ error: passwordError }, 400);
   const emailCheck = await validateEmailAddress(email, env.ABSTRACT_EMAIL_VALIDATION_API_KEY);
-  if (emailCheck.status === "invalid") return json({ error: emailCheck.reason, suggestion: emailCheck.status === "invalid" ? undefined : null }, 422);
+  if (emailCheck.status === "invalid") return json({ error: emailCheck.reason }, 422);
   // Provider outages must not lock out legitimate signups; record a sanitized warning and continue.
   if (emailCheck.status === "unavailable") console.warn("EMAIL_VALIDATION_UNAVAILABLE");
   const sql = neon(env.DATABASE_URL);
