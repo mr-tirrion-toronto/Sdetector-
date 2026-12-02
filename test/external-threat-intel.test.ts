@@ -4,8 +4,7 @@ import { lookupExternalThreatIntelligence } from "../src/external-threat-intel";
 const env = {
   GOOGLE_WEB_RISK_API_KEY: "test-google",
   URLHAUS_AUTH_KEY: "test-urlhaus",
-  PHISHTANK_API_KEY: "test-phishtank",
-  VIRUSTOTAL_PREMIUM_API_KEY: "test-virustotal"
+  PHISHTANK_API_KEY: "test-phishtank"
 };
 
 describe("optional multi-source threat intelligence", () => {
@@ -13,12 +12,12 @@ describe("optional multi-source threat intelligence", () => {
     const fetcher = vi.fn();
     const result = await lookupExternalThreatIntelligence({}, "https://example.com/login", fetcher as any);
     expect(result.status).toBe("not_configured");
-    expect(result.providers).toHaveLength(4);
+    expect(result.providers).toHaveLength(3);
     expect(result.providers.every(provider => provider.status === "not_configured")).toBe(true);
     expect(fetcher).not.toHaveBeenCalled();
   });
 
-  it("normalizes successful provider results and distinguishes authoritative matches from VT consensus", async () => {
+  it("normalizes successful provider results", async () => {
     const fetcher = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
       if (url.includes("webrisk.googleapis.com")) {
@@ -30,20 +29,16 @@ describe("optional multi-source threat intelligence", () => {
       if (url.includes("checkurl.phishtank.com")) {
         return new Response(JSON.stringify({ results: { in_database: true, verified: "y", valid: "y" } }), { status: 200 });
       }
-      if (url.includes("virustotal.com")) {
-        return new Response(JSON.stringify({ data: { attributes: { last_analysis_stats: { malicious: 2, suspicious: 1, harmless: 5 } } } }), { status: 200 });
-      }
       return new Response("unexpected provider", { status: 404 });
     });
 
     const result = await lookupExternalThreatIntelligence(env, "https://example.com/login", fetcher as any);
     expect(result.status).toBe("available");
-    expect(result.providers).toHaveLength(4);
-    expect(result.providers.filter(provider => provider.matched)).toHaveLength(4);
+    expect(result.providers).toHaveLength(3);
+    expect(result.providers.filter(provider => provider.matched)).toHaveLength(3);
     expect(result.providers.filter(provider => provider.confirmed)).toHaveLength(3);
-    expect(result.findings).toHaveLength(4);
-    expect(result.providers.find(provider => provider.source === "virustotal")?.confirmed).toBe(false);
-    expect(fetcher).toHaveBeenCalledTimes(4);
+    expect(result.findings).toHaveLength(3);
+    expect(fetcher).toHaveBeenCalledTimes(3);
   });
 
   it("keeps provider failures separate and reports partial coverage", async () => {
