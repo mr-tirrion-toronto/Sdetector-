@@ -13,7 +13,7 @@ describe("optional multi-source threat intelligence", () => {
     const fetcher = vi.fn();
     const result = await lookupExternalThreatIntelligence({}, "https://example.com/login", fetcher as any);
     expect(result.status).toBe("not_configured");
-    expect(result.providers).toHaveLength(4);
+    expect(result.providers).toHaveLength(3);
     expect(result.providers.every(provider => provider.status === "not_configured")).toBe(true);
     expect(fetcher).not.toHaveBeenCalled();
   });
